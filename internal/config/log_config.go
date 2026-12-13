@@ -3,10 +3,7 @@ package config
 import (
 	"fmt"
 	"os"
-	"path/filepath"
 	"time"
-
-	"runtime"
 
 	"github.com/sirupsen/logrus"
 )
@@ -14,23 +11,18 @@ import (
 var Logger *logrus.Logger
 
 func InitializeLogging() error {
-	fmt.Println("F01: Initializing logger")
-	Logger = logrus.New()
-	Logger.SetOutput(os.Stdout)
-	level, err := logrus.ParseLevel("info")
+	levelName := getEnv("LOG_LEVEL", "info")
+	level, err := logrus.ParseLevel(levelName)
 	if err != nil {
-		return fmt.Errorf("F02: Failed to parse log level: %v", err)
+		return fmt.Errorf("invalid LOG_LEVEL %q: %w", levelName, err)
 	}
-	Logger.SetLevel(level)
-	Logger.SetReportCaller(true)
-	Logger.SetFormatter(&logrus.TextFormatter{
-		DisableColors:    true,
-		DisableTimestamp: false,
-		TimestampFormat:  time.RFC3339Nano,
-		DisableSorting:   true,
-		CallerPrettyfier: func(frame *runtime.Frame) (function string, file string) {
-			return "", fmt.Sprintf("%s:%d", filepath.Base(frame.File), frame.Line)
-		},
+
+	logger := logrus.New()
+	logger.SetOutput(os.Stdout)
+	logger.SetLevel(level)
+	logger.SetFormatter(&logrus.JSONFormatter{
+		TimestampFormat: time.RFC3339Nano,
 	})
+	Logger = logger
 	return nil
 }

@@ -1,22 +1,18 @@
 package runner
 
 import (
+	"context"
 	"fmt"
-	"sync"
 
+	"github.com/chetan03/drivago-user/api/route"
 	"github.com/chetan03/drivago-user/internal/config"
-	"github.com/chetan03/drivago-user/internal/route"
 )
 
-func RunApplication() error {
-
-	wg := &sync.WaitGroup{}
-
+func RunApplication(ctx context.Context) error {
 	if err := config.InitializeLogging(); err != nil {
 		return fmt.Errorf("initialize logging: %w", err)
 	}
-
-	config.Logger.Info("F02: Starting the application")
+	config.Logger.Info("starting application")
 
 	if err := config.LoadEnvVars(); err != nil {
 		config.Logger.WithError(err).Error("load configuration")
@@ -28,20 +24,17 @@ func RunApplication() error {
 		return fmt.Errorf("initialize database: %w", err)
 	}
 
-	router := route.NewRoute()
-	route.RegisterRoute(router)
-	srv := config.NewServer(router)
-
-	wg.Add(1)
-	go func() {
-		defer wg.Done()
-		if err := srv.StartServer(); err != nil {
-			config.Logger.Fatalf("Error starting server: %w", err)
+	defer func() {
+		if err := config.CloseDatabase(); err != nil {
+			config.Logger.WithError(err).Error("close database")
 		}
 	}()
 
-	wg.Wait()
-
-	config.Logger.Info("Application startup completed")
+	router := route.NewRoute()
+	route.RegisterRoute(router)
+	srv := config.NewServer(router)
+	if err := srv.Run(ctx); err != nil {
+		return fmt.Errorf("run HTTP server: %w", err)
+	}
 	return nil
 }

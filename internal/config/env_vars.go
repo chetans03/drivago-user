@@ -2,7 +2,10 @@ package config
 
 import (
 	"fmt"
+	"net"
+	"net/url"
 	"os"
+	"strconv"
 	"strings"
 )
 
@@ -12,6 +15,7 @@ type EnvVars struct {
 	DBUser     string
 	DBPassword string
 	DBName     string
+	DBSSLMode  string
 	dsn        string
 	Port       string
 }
@@ -25,20 +29,23 @@ func LoadEnvVars() error {
 		DBUser:     os.Getenv("DB_USER"),
 		DBPassword: os.Getenv("DB_PASSWORD"),
 		DBName:     os.Getenv("DB_NAME"),
-		Port:       os.Getenv("PORT"),
+		DBSSLMode:  getEnv("DB_SSLMODE", "require"),
+		Port:       getEnv("APP_PORT", "8080"),
 	}
 	if err := validateEnvs(); err != nil {
 		return err
 	}
 
-	envVars.dsn = fmt.Sprintf(
-		"host=%s port=%s user=%s password=%s dbname=%s",
-		envVars.DBHost,
-		envVars.DBPort,
-		envVars.DBUser,
-		envVars.DBPassword,
-		envVars.DBName,
-	)
+	dsn := url.URL{
+		Scheme: "postgres",
+		User:   url.UserPassword(envVars.DBUser, envVars.DBPassword),
+		Host:   net.JoinHostPort(envVars.DBHost, envVars.DBPort),
+		Path:   "/" + envVars.DBName,
+	}
+	query := dsn.Query()
+	query.Set("sslmode", envVars.DBSSLMode)
+	dsn.RawQuery = query.Encode()
+	envVars.dsn = dsn.String()
 
 	return nil
 }
@@ -50,12 +57,14 @@ func validateEnvs() error {
 		"DB_USER",
 		"DB_PASSWORD",
 		"DB_NAME",
+		"DB_SSLMODE",
+		"PORT",
 	}
 
 	var missing []string
 	for _, name := range required {
-		value, exists := os.LookupEnv(name)
-		if !exists || strings.TrimSpace(value) == "" {
+		value := envValue(name)
+		if strings.TrimSpace(value) == "" {
 			missing = append(missing, name)
 		}
 	}
@@ -64,5 +73,48 @@ func validateEnvs() error {
 		return fmt.Errorf("missing or empty required environment variables: %s", strings.Join(missing, ", "))
 	}
 
+	port, err := strconv.Atoi(envVars.DBPort)
+	if err != nil || port < 1 || port > 65535 {
+		return fmt.Errorf("DB_PORT must be a valid TCP port")
+	}
+	port, err = strconv.Atoi(envVars.Port)
+	if err != nil || port < 1 || port > 65535 {
+		return fmt.Errorf("PORT must be a valid TCP port")
+	}
+
+	switch envVars.DBSSLMode {
+	case "disable", "require", "verify-ca", "verify-full":
+	default:
+		return fmt.Errorf("DB_SSLMODE must be one of disable, require, verify-ca, verify-full")
+	}
+
 	return nil
+}
+
+func envValue(name string) string {
+	switch name {
+	case "DB_HOST":
+		return envVars.DBHost
+	case "DB_PORT":
+		return envVars.DBPort
+	case "DB_USER":
+		return envVars.DBUser
+	case "DB_PASSWORD":
+		return envVars.DBPassword
+	case "DB_NAME":
+		return envVars.DBName
+	case "DB_SSLMODE":
+		return envVars.DBSSLMode
+	case "PORT":
+		return envVars.Port
+	default:
+		return ""
+	}
+}
+
+func getEnv(name, fallback string) string {
+	if value := os.Getenv(name); value != "" {
+		return value
+	}
+	return fallback
 }

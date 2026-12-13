@@ -1,0 +1,43 @@
+basePath: /
+definitions:
+  route.StatusResponse:
+    properties:
+      status:
+        example: ok
+        type: string
+    type: object
+info:
+  contact: {}
+  description: API documentation for the Drivago user service.
+  title: Drivago User API
+  version: "1.0"
+paths:
+  /healthz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/route.StatusResponse'
+      summary: Check service liveness
+      tags:
+      - health
+  /readyz:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/route.StatusResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/route.StatusResponse'
+      summary: Check database readiness
+      tags:
+      - health
+swagger: "2.0"
