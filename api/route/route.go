@@ -27,6 +27,8 @@ func RegisterRoute(route *gin.Engine) {
 	route.GET("/healthz", healthCheck)
 	route.GET("/readyz", readinessCheck)
 	route.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
+
+	setupUserRoutes(route)
 }
 
 // healthCheck godoc

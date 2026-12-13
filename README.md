@@ -46,7 +46,7 @@ running. Generate or refresh the OpenAPI files after changing endpoint
 annotations:
 
 ```powershell
-go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -d ./cmd,./api/route -g main.go -o docs
+go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -d ./cmd,./api/route,./internal/handler,./internal/dto,./internal/response -g main.go -o docs
 ```
 
 For local development, open `http://localhost:8080/swagger/index.html` (adjust
