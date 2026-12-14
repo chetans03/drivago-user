@@ -30,6 +30,7 @@ type UserRepository interface {
 	CreateMinimalUserWithIdentity(context.Context, *model.DrivagoUser, *model.UserAuthIdentity) error
 	FindUserByEmail(context.Context, string) (*model.DrivagoUser, error)
 	FindUserByID(context.Context, uint) (*model.DrivagoUser, error)
+	FindUserByIDAndRoleAndDriver(context.Context, uint) (*model.DrivagoUser, error)
 	FindIdentityByProviderSubject(context.Context, string, string) (*model.UserAuthIdentity, error)
 	AddIdentity(context.Context, *model.UserAuthIdentity) error
 	UpdateProfile(context.Context, uint, *model.DrivagoUser) error
@@ -71,6 +72,22 @@ func (s *UserService) RegisterDriverWithPassword(ctx context.Context, req *dto.R
 		Email:    req.Email,
 		Password: req.Password,
 	}, RoleDriver)
+}
+
+func (s *UserService) FindUserByIDAndRoleAndDriver(ctx context.Context, userID uint) (*dto.DrivagoUserResponse, error) {
+	user, err := s.users.FindUserByIDAndRoleAndDriver(ctx, userID)
+	if err != nil {
+		if errors.Is(err, domain.ErrUserNotFound) {
+			return nil, apperror.NotFound(apperror.CodeUserNotFound, "User not found")
+		}
+		return nil, apperror.Internal(err)
+	}
+
+	if user.Role.RoleName == RoleDriver && user.Driver != nil {
+		return user.ToDriverResponse(user.Role.RoleName, user.Driver), nil
+	}
+
+	return user.ToResponse(user.Role.RoleName), nil
 }
 
 func (s *UserService) registerPassword(ctx context.Context, req *dto.RegisterPasswordRequest, roleName string) (*dto.DrivagoUserResponse, error) {

@@ -1,6 +1,8 @@
 package handler
 
 import (
+	"strconv"
+
 	"github.com/chetan03/drivago-user/internal/apperror"
 	"github.com/chetan03/drivago-user/internal/dto"
 	"github.com/chetan03/drivago-user/internal/response"
@@ -199,7 +201,22 @@ func (uh *UserHandler) CompleteDriverProfile(ctx *gin.Context) {
 	response.OK(ctx, nil)
 }
 
-func (uh *UserHandler) GetUserByID(ctx *gin.Context) {}
+func (uh *UserHandler) GetUserByID(ctx *gin.Context) {
+	idstr := ctx.Param("id")
+
+	id, err := strconv.ParseUint(idstr, 10, 64)
+	if err != nil {
+		response.Fail(ctx, apperror.BadRequest(apperror.CodeValidationFailed, "Invalid user ID").WithErr(err))
+		return
+	}
+
+	user, err := uh.us.FindUserByIDAndRoleAndDriver(ctx, uint(id))
+	if err != nil {
+		response.Fail(ctx, err)
+		return
+	}
+	response.OK(ctx, user)
+}
 
 func authenticatedUserID(ctx *gin.Context) (uint, bool) {
 	// Auth middleware must set this key after validating the caller's credentials.

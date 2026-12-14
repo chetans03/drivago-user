@@ -71,6 +71,18 @@ func (ur *UserRepo) FindUserByID(ctx context.Context, id uint) (*model.DrivagoUs
 	return &user, nil
 }
 
+func (ur *UserRepo) FindUserByIDAndRoleAndDriver(ctx context.Context, id uint) (*model.DrivagoUser, error) {
+	var user model.DrivagoUser
+	err := ur.db.WithContext(ctx).Preload("Role").Preload("Driver").First(&user, id).Error
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, domain.ErrUserNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &user, nil
+}
+
 func (ur *UserRepo) AddIdentity(ctx context.Context, identity *model.UserAuthIdentity) error {
 	if identity == nil {
 		return errors.New("authentication identity is required")

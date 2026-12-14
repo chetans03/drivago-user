@@ -55,3 +55,32 @@ func (du *DrivagoUser) ToResponse(roleName string) *dto.DrivagoUserResponse {
 		UpdatedAt:        du.UpdatedAt.Format(time.RFC3339),
 	}
 }
+
+func (du *DrivagoUser) ToDriverResponse(roleName string, driver *DrivagoDriver) *dto.DrivagoUserResponse {
+	phone := ""
+	if du.Phone != nil {
+		phone = *du.Phone
+	}
+
+	return &dto.DrivagoUserResponse{
+		ID:                 du.ID,
+		FirstName:          du.FirstName,
+		LastName:           du.LastName,
+		Email:              du.Email,
+		Phone:              phone,
+		ProfileUrl:         du.ProfileUrl,
+		RoleID:             du.RoleID,
+		RoleName:           roleName,
+		EmailVerified:      du.EmailVerified,
+		ProfileCompleted:   du.ProfileCompleted,
+		LicenseNo:          driver.LicenseNo,
+		LicenseExpiry:      driver.LicenseExpiry.Format(time.RFC3339),
+		IsAvailable:        driver.IsAvailable,
+		IsVerified:         driver.IsVerified,
+		IsProfileCompleted: driver.IsProfileCompleted,
+		AvgRating:          driver.AvgRating,
+		TotalTrips:         driver.TotalTrips,
+		CreatedAt:          du.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:          du.UpdatedAt.Format(time.RFC3339),
+	}
+}
