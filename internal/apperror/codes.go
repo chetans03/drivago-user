@@ -19,7 +19,9 @@ const (
 	CodeBookingNotFound = "BOOKING_NOT_FOUND"
 	CodeBookingConflict = "BOOKING_ALREADY_ASSIGNED"
 
-	CodeValidationFailed = "VALIDATION_FAILED"
-	CodeInternal         = "INTERNAL_ERROR"
-	CodeNotFound         = "RESOURCE_NOT_FOUND"
+	CodeValidationFailed     = "VALIDATION_FAILED"
+	CodeOAuthInvalid         = "OAUTH_INVALID"
+	CodeOAuthEmailUnverified = "OAUTH_EMAIL_UNVERIFIED"
+	CodeInternal             = "INTERNAL_ERROR"
+	CodeNotFound             = "RESOURCE_NOT_FOUND"
 )

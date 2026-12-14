@@ -1,19 +1,17 @@
 package domain
 
-import (
-	"errors"
-	"fmt"
+import "errors"
+
+var (
+	ErrRoleNotFound                = errors.New("role not found")
+	ErrUserNotFound                = errors.New("user not found")
+	ErrIdentityNotFound            = errors.New("authentication identity not found")
+	ErrDriverNotFound              = errors.New("driver not found")
+	ErrGoogleVerifierNotConfigured = errors.New("Google token verification is not configured")
 )
 
-var ErrRoleNotFound = errors.New("role not found")
-
-type DuplicateFieldError struct {
-	Field string
-}
-
-func (e *DuplicateFieldError) Error() string {
-	if e.Field == "" {
-		return "registration conflicts with an existing record"
-	}
-	return fmt.Sprintf("%s is already registered", e.Field)
+type GoogleIdentity struct {
+	Subject       string
+	Email         string
+	EmailVerified bool
 }

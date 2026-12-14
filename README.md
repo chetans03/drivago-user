@@ -26,8 +26,11 @@ that proxy.
 ## Run locally
 
 The service requires `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, and
-`DB_NAME`. `DB_SSLMODE` defaults to `require`, `PORT` defaults to `8080`, and
-`LOG_LEVEL` defaults to `info`.
+`DB_NAME`, and `JWT_SECRET` (at least 32 bytes). `DB_SSLMODE` defaults to
+`require`, `PORT` defaults to `8080`, and `LOG_LEVEL` defaults to `info`. Set
+`GOOGLE_CLIENT_ID` to the OAuth client ID used as the Google ID-token audience
+to enable Google registration and sign-in. Use a unique random `JWT_SECRET`;
+load it from your secret manager in production.
 
 ```powershell
 $env:DB_HOST = "localhost"
@@ -36,8 +39,40 @@ $env:DB_USER = "drivago"
 $env:DB_PASSWORD = "your-local-password"
 $env:DB_NAME = "drivago"
 $env:DB_SSLMODE = "disable"
+$jwtBytes = New-Object byte[] 32
+$rng = [System.Security.Cryptography.RandomNumberGenerator]::Create()
+$rng.GetBytes($jwtBytes)
+$rng.Dispose()
+$env:JWT_SECRET = [Convert]::ToBase64String($jwtBytes)
+$env:GOOGLE_CLIENT_ID = "your-google-oauth-client-id"
 go run ./cmd
 ```
+
+## Registration and profile completion
+
+The password and Google auth endpoints create minimal user or driver accounts;
+the profile endpoints complete the account in a separate step. Google ID tokens
+are validated against `GOOGLE_CLIENT_ID`. A Google identity is linked to an
+existing local account only when its local identity is verified (or the account
+has no password and no unverified local identity). Unverified local accounts
+must sign in through their existing credentials before Google can be linked.
+
+Sign-in is available at `POST /auth/signin/password` and
+`POST /auth/signin/google`. Successful sign-in returns a 15-minute JWT access
+token and the user profile. The Google sign-in endpoint accepts only an
+already-linked Google identity; use Google registration for first-time account
+creation or linking.
+
+The other endpoints are `POST /auth/register/password`,
+`POST /auth/register/google`, `POST /auth/register/driver/password`,
+`POST /auth/register/driver/google`, `PATCH /users/me/profile`, and
+`PATCH /users/me/driver-profile`.
+
+`PATCH /users/me/profile` and `PATCH /users/me/driver-profile` require trusted
+authentication. Send the sign-in access token in the `Authorization: Bearer
+<access_token>` header; the built-in JWT middleware validates it and supplies
+the authenticated `user_id`. There is no refresh-token endpoint, so users must
+sign in again after the access token expires.
 
 ## Swagger API documentation
 
@@ -105,5 +140,3 @@ docker compose config
 docker compose build
 ```
 
-Product API routes are not implemented yet. Add explicit
-authentication/authorization before exposing user-specific API routes.

@@ -8,19 +8,21 @@ import (
 )
 
 type DrivagoUser struct {
-	ID         uint   `gorm:"primaryKey;autoIncrement" json:"id"`
-	FirstName  string `gorm:"size:100;not null" json:"first_name"`
-	LastName   string `gorm:"size:100" json:"last_name"`
-	Phone      string `gorm:"size:15;uniqueIndex;not null" json:"phone"`
-	Email      string `gorm:"size:255;uniqueIndex" json:"email"`
-	Password   string `gorm:"size:255;not null" json:"-"`
-	ProfileUrl string `gorm:"size:500" json:"profile_url"`
+	ID         uint    `gorm:"primaryKey;autoIncrement" json:"id"`
+	FirstName  string  `gorm:"size:100;not null" json:"first_name"`
+	LastName   string  `gorm:"size:100" json:"last_name"`
+	Phone      *string `gorm:"size:15;uniqueIndex" json:"phone"`
+	Email      string  `gorm:"size:255;uniqueIndex;not null" json:"email"`
+	Password   *string `gorm:"size:255" json:"-"`
+	ProfileUrl string  `gorm:"size:500" json:"profile_url"`
 
 	RoleID uint         `gorm:"not null;index" json:"role_id"`
 	Role   *DrivagoRole `gorm:"foreignKey:RoleID;constraint:OnUpdate:CASCADE,OnDelete:RESTRICT" json:"role,omitempty"`
 
 	ProfileCompletion int  `gorm:"default:0" json:"profile_completion"`
 	IsDriverActive    bool `gorm:"default:false" json:"is_driver_active"`
+	EmailVerified     bool `gorm:"not null;default:false" json:"email_verified"`
+	ProfileCompleted  bool `gorm:"not null;default:false" json:"profile_completed"`
 
 	Driver *DrivagoDriver `gorm:"foreignKey:UserID;constraint:OnUpdate:CASCADE,OnDelete:CASCADE" json:"driver,omitempty"`
 
@@ -34,16 +36,22 @@ func (DrivagoUser) TableName() string {
 }
 
 func (du *DrivagoUser) ToResponse(roleName string) *dto.DrivagoUserResponse {
+	phone := ""
+	if du.Phone != nil {
+		phone = *du.Phone
+	}
 	return &dto.DrivagoUserResponse{
-		ID:         du.ID,
-		FirstName:  du.FirstName,
-		LastName:   du.LastName,
-		Email:      du.Email,
-		Phone:      du.Phone,
-		ProfileUrl: du.ProfileUrl,
-		RoleID:     du.RoleID,
-		RoleName:   roleName,
-		CreatedAt:  du.CreatedAt.Format(time.RFC3339),
-		UpdatedAt:  du.UpdatedAt.Format(time.RFC3339),
+		ID:               du.ID,
+		FirstName:        du.FirstName,
+		LastName:         du.LastName,
+		Email:            du.Email,
+		Phone:            phone,
+		ProfileUrl:       du.ProfileUrl,
+		RoleID:           du.RoleID,
+		RoleName:         roleName,
+		EmailVerified:    du.EmailVerified,
+		ProfileCompleted: du.ProfileCompleted,
+		CreatedAt:        du.CreatedAt.Format(time.RFC3339),
+		UpdatedAt:        du.UpdatedAt.Format(time.RFC3339),
 	}
 }

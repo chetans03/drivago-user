@@ -10,27 +10,31 @@ import (
 )
 
 type EnvVars struct {
-	DBHost     string
-	DBPort     string
-	DBUser     string
-	DBPassword string
-	DBName     string
-	DBSSLMode  string
-	dsn        string
-	Port       string
+	DBHost         string
+	DBPort         string
+	DBUser         string
+	DBPassword     string
+	DBName         string
+	DBSSLMode      string
+	GoogleClientID string
+	JWTSecret      string
+	dsn            string
+	Port           string
 }
 
 var envVars *EnvVars
 
 func LoadEnvVars() error {
 	envVars = &EnvVars{
-		DBHost:     os.Getenv("DB_HOST"),
-		DBPort:     os.Getenv("DB_PORT"),
-		DBUser:     os.Getenv("DB_USER"),
-		DBPassword: os.Getenv("DB_PASSWORD"),
-		DBName:     os.Getenv("DB_NAME"),
-		DBSSLMode:  getEnv("DB_SSLMODE", "require"),
-		Port:       getEnv("APP_PORT", "8080"),
+		DBHost:         os.Getenv("DB_HOST"),
+		DBPort:         os.Getenv("DB_PORT"),
+		DBUser:         os.Getenv("DB_USER"),
+		DBPassword:     os.Getenv("DB_PASSWORD"),
+		DBName:         os.Getenv("DB_NAME"),
+		DBSSLMode:      getEnv("DB_SSLMODE", "require"),
+		GoogleClientID: os.Getenv("GOOGLE_CLIENT_ID"),
+		JWTSecret:      os.Getenv("JWT_SECRET"),
+		Port:           getEnv("APP_PORT", "8080"),
 	}
 	if err := validateEnvs(); err != nil {
 		return err
@@ -50,6 +54,20 @@ func LoadEnvVars() error {
 	return nil
 }
 
+func GetGoogleClientID() string {
+	if envVars == nil {
+		return os.Getenv("GOOGLE_CLIENT_ID")
+	}
+	return envVars.GoogleClientID
+}
+
+func GetJWTSecret() string {
+	if envVars == nil {
+		return os.Getenv("JWT_SECRET")
+	}
+	return envVars.JWTSecret
+}
+
 func validateEnvs() error {
 	required := []string{
 		"DB_HOST",
@@ -59,6 +77,7 @@ func validateEnvs() error {
 		"DB_NAME",
 		"DB_SSLMODE",
 		"PORT",
+		"JWT_SECRET",
 	}
 
 	var missing []string
@@ -71,6 +90,9 @@ func validateEnvs() error {
 
 	if len(missing) > 0 {
 		return fmt.Errorf("missing or empty required environment variables: %s", strings.Join(missing, ", "))
+	}
+	if len(envVars.JWTSecret) < 32 {
+		return fmt.Errorf("JWT_SECRET must be at least 32 bytes")
 	}
 
 	port, err := strconv.Atoi(envVars.DBPort)
@@ -107,6 +129,8 @@ func envValue(name string) string {
 		return envVars.DBSSLMode
 	case "PORT":
 		return envVars.Port
+	case "JWT_SECRET":
+		return envVars.JWTSecret
 	default:
 		return ""
 	}

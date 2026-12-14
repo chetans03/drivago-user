@@ -31,7 +31,9 @@ func RunApplication(ctx context.Context) error {
 	}()
 
 	router := route.NewRoute()
-	route.RegisterRoute(router)
+	if err := route.RegisterRoute(router); err != nil {
+		return fmt.Errorf("register routes: %w", err)
+	}
 	srv := config.NewServer(router)
 	if err := srv.Run(ctx); err != nil {
 		return fmt.Errorf("run HTTP server: %w", err)

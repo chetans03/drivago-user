@@ -7,9 +7,18 @@ import (
 
 	_ "github.com/chetan03/drivago-user/docs"
 	"github.com/chetan03/drivago-user/internal/config"
+	"github.com/chetan03/drivago-user/internal/handler"
+	"github.com/chetan03/drivago-user/internal/repo"
+	"github.com/chetan03/drivago-user/internal/security"
+	"github.com/chetan03/drivago-user/internal/service"
 	"github.com/gin-gonic/gin"
 	swaggerFiles "github.com/swaggo/files"
 	ginSwagger "github.com/swaggo/gin-swagger"
+)
+
+const (
+	jwtIssuer         = "drivago-user"
+	accessTokenExpiry = 15 * time.Minute
 )
 
 type StatusResponse struct {
@@ -23,12 +32,27 @@ func NewRoute() *gin.Engine {
 	return router
 }
 
-func RegisterRoute(route *gin.Engine) {
+func RegisterRoute(route *gin.Engine) error {
+	users := repo.NewUserRepo(config.DB)
+	roles := repo.NewRoleRepo(config.DB)
+	googleVerifier := security.NewGoogleIDTokenVerifier(config.GetGoogleClientID())
+	jwtManager, err := security.NewJWTManager(config.GetJWTSecret(), jwtIssuer, accessTokenExpiry)
+	if err != nil {
+		return err
+	}
+	authService, err := service.NewAuthService(users, googleVerifier, jwtManager)
+	if err != nil {
+		return err
+	}
+	userService := service.NewUserService(users, roles, googleVerifier)
+
 	route.GET("/healthz", healthCheck)
 	route.GET("/readyz", readinessCheck)
 	route.GET("/swagger/*any", ginSwagger.WrapHandler(swaggerFiles.Handler))
 
-	setupUserRoutes(route)
+	setupAuthRoutes(route, handler.NewAuthHandler(authService))
+	setupUserRoutes(route, handler.NewUserHandler(userService), jwtManager.Middleware())
+	return nil
 }
 
 // healthCheck godoc
